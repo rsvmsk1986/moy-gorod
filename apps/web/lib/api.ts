@@ -1,6 +1,9 @@
 import type { AdOffer, EventItem, Me, NewsItem, Phone } from "@moy-gorod/shared";
 
+/** Публичный адрес API — для браузера и ссылок в разметке */
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+/** На сервере ходим к API напрямую, минуя nginx */
+const BASE = typeof window === "undefined" ? (process.env.API_INTERNAL_URL ?? API) : API;
 
 export class ApiError extends Error {
   constructor(public status: number, public body: Record<string, unknown>) {
@@ -11,7 +14,7 @@ export class ApiError extends Error {
 /** Запрос к API. На сервере — с revalidate, в браузере — с cookie сессии */
 export async function api<T>(path: string, init: RequestInit & { revalidate?: number } = {}): Promise<T> {
   const { revalidate, ...rest } = init;
-  const res = await fetch(API + path, {
+  const res = await fetch(BASE + path, {
     ...rest,
     credentials: "include",
     headers: { ...(rest.body ? { "Content-Type": "application/json" } : {}), ...rest.headers },

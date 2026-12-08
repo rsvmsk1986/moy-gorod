@@ -25,7 +25,7 @@ export async function issueToken(user: SessionUser): Promise<string> {
 export function setSessionCookie(reply: FastifyReply, token: string) {
   reply.setCookie("mg_session", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: env.WEB_ORIGIN.startsWith("https://"),
     sameSite: "lax",
     path: "/",
     maxAge: TTL_DAYS * 86400,

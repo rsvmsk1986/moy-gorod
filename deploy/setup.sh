@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Установка и обновление «Мой город» на VPS (Ubuntu 24.04, образ Beget «Node.js»: Node, nginx, PM2).
+# Скрипт повторяемый: первый запуск ставит всё, следующие — обновляют код и перезапускают.
+# Запускается из GitHub Actions (deploy.yml) по SSH: bash setup.sh <домен или пусто> <email для SSL>
+set -euo pipefail
+
+DOMAIN="${1:-}"
+CERT_EMAIL="${2:-}"
+APP=/opt/moy-gorod
+REPO=https://github.com/rsvmsk1986/moy-gorod.git
+export DEBIAN_FRONTEND=noninteractive
+
+log() { echo -e "\n=== $*"; }
+
+log "Пакеты"
+need=()
+command -v psql >/dev/null || need+=(postgresql postgresql-contrib)
+command -v nginx >/dev/null || need+=(nginx)
+command -v git >/dev/null || need+=(git)
+command -v certbot >/dev/null || need+=(certbot python3-certbot-nginx)
+if ((${#need[@]})); then apt-get update -q && apt-get install -yq "${need[@]}"; fi
+if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -yq nodejs
+fi
+command -v pm2 >/dev/null || npm install -g pm2
+
+log "Своп (сборке сайта нужна память)"
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  grep -q /swapfile /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
+fi
+
+log "PostgreSQL"
+systemctl enable --now postgresql
+if [ ! -f /root/.moygorod-db ]; then
+  DBPASS=$(openssl rand -hex 16)
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER moygorod WITH PASSWORD '$DBPASS';" || sudo -u postgres psql -c "ALTER USER moygorod WITH PASSWORD '$DBPASS';"
+  sudo -u postgres psql -c "CREATE DATABASE moygorod OWNER moygorod;" || true
+  echo "$DBPASS" > /root/.moygorod-db && chmod 600 /root/.moygorod-db
+fi
+DBPASS=$(cat /root/.moygorod-db)
+
+log "Код"
+if [ -d "$APP/.git" ]; then
+  git -C "$APP" fetch -q origin main && git -C "$APP" reset -q --hard origin/main
+else
+  git clone -q "$REPO" "$APP"
+fi
+cd "$APP"
+
+if [ -n "$DOMAIN" ]; then BASE="https://$DOMAIN"; else BASE="http://$(curl -fsS4 ifconfig.me || hostname -I | awk '{print $1}')"; fi
+
+log "Настройки (.env) — создаются один раз, секреты не перезаписываются"
+if [ ! -f .env ]; then
+  cat > .env <<EOF
+DATABASE_URL=postgresql://moygorod:$DBPASS@localhost:5432/moygorod
+API_PORT=4000
+JWT_SECRET=$(openssl rand -hex 32)
+IP_HASH_SALT=$(openssl rand -hex 16)
+SMS_PROVIDER=console
+AI_PROVIDER=off
+ORD_PROVIDER=mock
+NODE_ENV=production
+EOF
+fi
+# Адреса зависят от домена — обновляем при каждом запуске
+sed -i '/^WEB_ORIGIN=/d;/^NEXT_PUBLIC_API_URL=/d;/^API_INTERNAL_URL=/d' .env
+{ echo "WEB_ORIGIN=$BASE"; echo "NEXT_PUBLIC_API_URL=$BASE/api"; echo "API_INTERNAL_URL=http://127.0.0.1:4000"; } >> .env
+set -a; . ./.env; set +a
+ln -sf ../../.env apps/web/.env.production
+ln -sf ../../.env apps/api/.env
+
+log "Зависимости и сборка"
+npm install --no-audit --no-fund --legacy-peer-deps --loglevel=error
+(cd apps/api && npx prisma generate && npx prisma db push --skip-generate && npx tsx prisma/seed.ts)
+npm run build -w @moy-gorod/web
+
+log "Запуск (PM2)"
+pm2 startOrReload deploy/ecosystem.config.cjs --update-env
+pm2 save
+pm2 startup systemd -u root --hp /root >/dev/null 2>&1 || true
+
+log "nginx"
+SERVER_NAME="${DOMAIN:-_}"
+sed "s/__SERVER_NAME__/$SERVER_NAME/" deploy/nginx.conf > /etc/nginx/sites-available/moy-gorod
+ln -sf /etc/nginx/sites-available/moy-gorod /etc/nginx/sites-enabled/moy-gorod
+rm -f /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+
+if [ -n "$DOMAIN" ] && [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
+  log "SSL-сертификат Let's Encrypt"
+  if [ -n "$CERT_EMAIL" ]; then EMAIL_ARGS=(-m "$CERT_EMAIL"); else EMAIL_ARGS=(--register-unsafely-without-email); fi
+  certbot --nginx -n --agree-tos --redirect -d "$DOMAIN" "${EMAIL_ARGS[@]}" || echo "Сертификат не выпущен: проверьте, что домен указывает на этот сервер"
+fi
+
+log "Проверка"
+sleep 3
+curl -fsS http://127.0.0.1:4000/health && echo
+curl -fsS -o /dev/null -w "сайт: %{http_code}\n" http://127.0.0.1:3000/privacy
+echo "Готово: $BASE"

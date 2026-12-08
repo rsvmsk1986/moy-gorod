@@ -1,0 +1,57 @@
+name: Deploy
+
+# Выкладка на VPS. Запуск: вкладка Actions → Deploy → Run workflow,
+# а также автоматически после успешной проверки CI на ветке main.
+# Нужны секреты репозитория: DEPLOY_HOST (IP сервера) и DEPLOY_PASSWORD (пароль root).
+# Необязательные переменные (Settings → Variables): DEPLOY_DOMAIN, DEPLOY_EMAIL.
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверка секретов
+        id: sec
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PASS: ${{ secrets.DEPLOY_PASSWORD }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$PASS" ]; then echo "::warning::Нет DEPLOY_HOST или DEPLOY_PASSWORD — выкладка пропущена"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Установка и обновление на сервере
+        if: steps.sec.outputs.ok == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: root
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          command_timeout: 40m
+          script: |
+            set -e
+            command -v git >/dev/null || (apt-get update -q && apt-get install -yq git)
+            if [ -d /opt/moy-gorod/.git ]; then
+              git -C /opt/moy-gorod fetch -q origin main && git -C /opt/moy-gorod reset -q --hard origin/main
+            else
+              git clone -q https://github.com/rsvmsk1986/moy-gorod.git /opt/moy-gorod
+            fi
+            bash /opt/moy-gorod/deploy/setup.sh "${{ vars.DEPLOY_DOMAIN }}" "${{ vars.DEPLOY_EMAIL }}"
+      - name: Проверка снаружи
+        if: steps.sec.outputs.ok == 'true'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+        run: |
+          URL="http://$HOST"
+          [ -n "$DOMAIN" ] && URL="https://$DOMAIN"
+          curl -fsS -k "$URL/api/health"
+          curl -fsS -k -o /dev/null -w "сайт: %{http_code}\n" "$URL/moskva"
