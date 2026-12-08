@@ -37,9 +37,11 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMS_API_KEY: ${{ secrets.SMS_API_KEY }}
+          VKID_CLIENT_ID: ${{ vars.VKID_CLIENT_ID || secrets.VKID_CLIENT_ID }}
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL || secrets.ADMIN_EMAIL }}
         with:
-          envs: SMTP_PASSWORD,ADMIN_EMAIL
+          envs: SMTP_PASSWORD,ADMIN_EMAIL,SMS_API_KEY,VKID_CLIENT_ID
           host: ${{ secrets.DEPLOY_HOST }}
           username: root
           password: ${{ secrets.DEPLOY_PASSWORD }}

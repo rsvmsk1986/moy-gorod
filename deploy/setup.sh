@@ -74,6 +74,18 @@ if [ -n "${SMTP_PASSWORD:-}" ] && [ -n "$DOMAIN" ]; then
   echo "MAIL_FROM=\"Мой город <no-reply@$DOMAIN>\"" >> .env
   echo "Почта: no-reply@$DOMAIN через smtp.beget.com"
 fi
+# СМС с кодами входа: SMS.ru, ключ API — из секрета SMS_API_KEY
+if [ -n "${SMS_API_KEY:-}" ]; then
+  sed -i '/^SMS_PROVIDER=/d;/^SMS_API_KEY=/d' .env
+  { echo "SMS_PROVIDER=smsru"; echo "SMS_API_KEY=$SMS_API_KEY"; } >> .env
+  echo "СМС: SMS.ru подключён"
+fi
+# VK ID: публичный идентификатор приложения (OAuth 2.1 + PKCE, секрет не нужен)
+if [ -n "${VKID_CLIENT_ID:-}" ]; then
+  sed -i '/^VKID_CLIENT_ID=/d;/^NEXT_PUBLIC_VKID_CLIENT_ID=/d;/^VKID_REDIRECT_URI=/d' .env
+  { echo "VKID_CLIENT_ID=$VKID_CLIENT_ID"; echo "NEXT_PUBLIC_VKID_CLIENT_ID=$VKID_CLIENT_ID"; echo "VKID_REDIRECT_URI=$BASE/auth/vk/callback"; } >> .env
+  echo "VK ID: приложение $VKID_CLIENT_ID"
+fi
 set -a; . ./.env; set +a
 ln -sf ../../.env apps/web/.env.production
 ln -sf ../../.env apps/api/.env
