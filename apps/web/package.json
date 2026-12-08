@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/golos-text": "^5.1.0",
     "@moy-gorod/shared": "*",
     "next": "^15.0.0",
     "react": "19.1.0",
