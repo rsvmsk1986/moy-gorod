@@ -4,7 +4,7 @@ import Constants from "expo-constants";
 import { post } from "./api";
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: false, shouldSetBadge: false }),
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
 
 /** Подписка на события города (ТЗ 3.2). Токен уходит на сервер вместе с городом. */
