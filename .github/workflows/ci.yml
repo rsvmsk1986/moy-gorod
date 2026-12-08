@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moygorod
+          POSTGRES_PASSWORD: moygorod
+          POSTGRES_DB: moygorod
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U moygorod" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://moygorod:moygorod@localhost:5432/moygorod
+      JWT_SECRET: ci-secret-0123456789abcdef
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Установка зависимостей
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Prisma generate
+        run: npx prisma generate
+        working-directory: apps/api
+      - name: Тесты shared
+        run: npm test
+      - name: Typecheck shared
+        run: npm run typecheck -w @moy-gorod/shared
+      - name: Typecheck API
+        run: npm run typecheck -w @moy-gorod/api
+      - name: Typecheck web
+        run: npm run typecheck -w @moy-gorod/web
+      - name: Typecheck mobile
+        run: npm run typecheck -w @moy-gorod/mobile
+      - name: Схема БД и сиды
+        run: |
+          npx prisma db push --skip-generate
+          ADMIN_EMAIL=admin@example.ru npx tsx prisma/seed.ts
+        working-directory: apps/api
+      - name: Смоук-тест API
+        working-directory: apps/api
+        run: |
+          npx tsx src/server.ts > /tmp/api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:4000/health && break; sleep 1; done
+          set -x
+          curl -sf "localhost:4000/cities?q=%D0%BA%D0%B0%D0%B7" | grep -q kazan
+          curl -sf -X POST localhost:4000/city/detect -H 'content-type: application/json' -d '{"lat":55.889,"lon":37.445}' | grep -q moskva
+          curl -sf localhost:4000/c/kazan/news | grep -q items
+          curl -sf localhost:4000/c/kazan/phones | grep -q 112
+          curl -s -o /dev/null -w '%{http_code}' localhost:4000/admin/news/queue | grep -q 401
+          curl -sf -X POST localhost:4000/auth/code -H 'content-type: application/json' -d '{"target":"admin@example.ru"}'
+          grep -o 'Код для входа[^"]*' /tmp/api.log | head -1
+      - name: Лог API
+        if: always()
+        run: cat /tmp/api.log || true
+      - name: Сборка сайта
+        run: npm run build -w @moy-gorod/web
