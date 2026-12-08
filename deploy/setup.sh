@@ -84,7 +84,7 @@ pm2 save
 pm2 startup systemd -u root --hp /root >/dev/null 2>&1 || true
 
 log "nginx"
-SERVER_NAME="${DOMAIN:-_}"
+if [ -n "$DOMAIN" ]; then SERVER_NAME="$DOMAIN www.$DOMAIN"; else SERVER_NAME="_"; fi
 sed "s/__SERVER_NAME__/$SERVER_NAME/" deploy/nginx.conf > /etc/nginx/sites-available/moy-gorod
 ln -sf /etc/nginx/sites-available/moy-gorod /etc/nginx/sites-enabled/moy-gorod
 rm -f /etc/nginx/sites-enabled/default
@@ -93,7 +93,7 @@ nginx -t && systemctl reload nginx
 if [ -n "$DOMAIN" ] && [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
   log "SSL-сертификат Let's Encrypt"
   if [ -n "$CERT_EMAIL" ]; then EMAIL_ARGS=(-m "$CERT_EMAIL"); else EMAIL_ARGS=(--register-unsafely-without-email); fi
-  certbot --nginx -n --agree-tos --redirect -d "$DOMAIN" "${EMAIL_ARGS[@]}" || echo "Сертификат не выпущен: проверьте, что домен указывает на этот сервер"
+  certbot --nginx -n --agree-tos --redirect -d "$DOMAIN" -d "www.$DOMAIN" "${EMAIL_ARGS[@]}" || echo "Сертификат не выпущен: проверьте, что домен указывает на этот сервер"
 fi
 
 log "Проверка"

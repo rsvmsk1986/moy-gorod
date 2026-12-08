@@ -3,7 +3,7 @@ name: Deploy
 # Выкладка на VPS. Запуск: вкладка Actions → Deploy → Run workflow,
 # а также автоматически после успешной проверки CI на ветке main.
 # Нужны секреты репозитория: DEPLOY_HOST (IP сервера) и DEPLOY_PASSWORD (пароль root).
-# Необязательные переменные (Settings → Variables): DEPLOY_DOMAIN, DEPLOY_EMAIL.
+# Домен и почта для SSL — ниже в env (переменные DEPLOY_DOMAIN, DEPLOY_EMAIL в Settings → Variables их переопределяют).
 
 on:
   workflow_dispatch:
@@ -11,6 +11,10 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+
+env:
+  DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'gorodvokrug.ru' }}
+  CERT_EMAIL: ${{ vars.DEPLOY_EMAIL || 'svrogov86@yandex.ru' }}
 
 concurrency:
   group: deploy
@@ -44,12 +48,11 @@ jobs:
             else
               git clone -q https://github.com/rsvmsk1986/moy-gorod.git /opt/moy-gorod
             fi
-            bash /opt/moy-gorod/deploy/setup.sh "${{ vars.DEPLOY_DOMAIN }}" "${{ vars.DEPLOY_EMAIL }}"
+            bash /opt/moy-gorod/deploy/setup.sh "${{ env.DOMAIN }}" "${{ env.CERT_EMAIL }}"
       - name: Проверка снаружи
         if: steps.sec.outputs.ok == 'true'
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
-          DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
         run: |
           URL="http://$HOST"
           [ -n "$DOMAIN" ] && URL="https://$DOMAIN"
