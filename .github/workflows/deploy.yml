@@ -37,7 +37,7 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL || secrets.ADMIN_EMAIL }}
         with:
           envs: SMTP_PASSWORD,ADMIN_EMAIL
           host: ${{ secrets.DEPLOY_HOST }}
