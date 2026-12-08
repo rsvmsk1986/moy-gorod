@@ -16,9 +16,12 @@ const rss = new Parser({ timeout: 15_000, headers: { "User-Agent": "MoyGorodBot/
 const strip = (s = "") => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s);
 
-export async function runParser(): Promise<{ sources: number; added: number }> {
+export interface SourceReport { name: string; url: string; items: number; added: number; error: string | null }
+
+export async function runParser(): Promise<{ sources: number; added: number; report: SourceReport[] }> {
   const sources = await db.source.findMany({ where: { isActive: true } });
   let added = 0;
+  const report: SourceReport[] = [];
   for (const s of sources) {
     try {
       if (s.kind !== "rss") {
@@ -26,6 +29,7 @@ export async function runParser(): Promise<{ sources: number; added: number }> {
         continue;
       }
       const feed = await rss.parseURL(s.url);
+      const before = added;
       for (const item of feed.items.slice(0, 30)) {
         const externalId = item.guid || item.link;
         if (!externalId || !item.title) continue;
@@ -45,15 +49,19 @@ export async function runParser(): Promise<{ sources: number; added: number }> {
         added++;
       }
       await db.source.update({ where: { id: s.id }, data: { lastRunAt: new Date(), lastError: null } });
+      report.push({ name: s.name, url: s.url, items: feed.items.length, added: added - before, error: null });
     } catch (e) {
-      await db.source.update({ where: { id: s.id }, data: { lastRunAt: new Date(), lastError: (e as Error).message.slice(0, 500) } });
+      const msg = (e as Error).message.slice(0, 500);
+      await db.source.update({ where: { id: s.id }, data: { lastRunAt: new Date(), lastError: msg } });
+      report.push({ name: s.name, url: s.url, items: 0, added: 0, error: msg.slice(0, 120) });
     }
   }
-  return { sources: sources.length, added };
+  return { sources: sources.length, added, report };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   runParser().then((r) => {
+    for (const x of r.report) console.log(`${x.error ? "ОШИБКА" : "ок    "} | ${x.name} | ${x.url} | в ленте ${x.items}, новых ${x.added}${x.error ? " | " + x.error : ""}`);
     console.log(`Источников: ${r.sources}, новых материалов: ${r.added}`);
     return db.$disconnect();
   });

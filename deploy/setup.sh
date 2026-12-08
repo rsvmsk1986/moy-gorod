@@ -75,6 +75,9 @@ npm install --include=dev --no-audit --no-fund --legacy-peer-deps --loglevel=err
 (cd apps/api && npx prisma generate && npx prisma db push --skip-generate && npx tsx prisma/seed.ts)
 npm run build -w @moy-gorod/web
 
+log "Источники новостей (первый проход парсера)"
+(cd apps/api && timeout 600 npx tsx src/parser/run.ts) || echo "Парсер завершился с ошибкой — сайт работает, новости подтянутся по расписанию"
+
 log "Запуск (PM2)"
 pm2 startOrReload deploy/ecosystem.config.cjs --update-env
 pm2 save
