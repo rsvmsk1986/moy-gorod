@@ -71,7 +71,7 @@ ln -sf ../../.env apps/web/.env.production
 ln -sf ../../.env apps/api/.env
 
 log "Зависимости и сборка"
-npm install --no-audit --no-fund --legacy-peer-deps --loglevel=error
+npm install --include=dev --no-audit --no-fund --legacy-peer-deps --loglevel=error
 (cd apps/api && npx prisma generate && npx prisma db push --skip-generate && npx tsx prisma/seed.ts)
 npm run build -w @moy-gorod/web
 
