@@ -1,0 +1,284 @@
+// «Мой город» — схема данных. PostgreSQL 16 (+ PostGIS по желанию для полигонов городов).
+// Продакшен-БД — только на территории РФ (ч. 5 ст. 18 152-ФЗ).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  user
+  moderator
+  manager
+  admin
+}
+
+enum ModerationStatus {
+  pending
+  published
+  rejected
+}
+
+enum SourceKind {
+  rss
+  telegram
+  html
+}
+
+enum ConsentType {
+  geo_active
+  geo_background
+  personal_data
+  push
+}
+
+enum Channel {
+  web
+  ios
+  android
+}
+
+enum CreativeStatus {
+  draft
+  active
+  paused
+  finished
+}
+
+model City {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  name        String
+  region      String
+  lat         Float
+  lon         Float
+  populationK Int
+  tz          String   @default("Europe/Moscow")
+  isActive    Boolean  @default(true)
+
+  users     User[]
+  news      News[]
+  events    Event[]
+  phones    LocalPhone[]
+  sources   Source[]
+  creatives AdCreative[]
+  devices   Device[]
+
+  @@index([name])
+}
+
+model User {
+  id         String    @id @default(uuid())
+  phone      String?   @unique
+  email      String?   @unique
+  name       String?
+  vkId       String?   @unique
+  role       Role      @default(user)
+  cityId     Int?
+  city       City?     @relation(fields: [cityId], references: [id])
+  geoEnabled Boolean   @default(false) // ТЗ 2.5: по умолчанию выключено
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime? // удаление по запросу субъекта: данные обезличиваются, строка остаётся для журнала
+
+  devices  Device[]
+  consents Consent[]
+  audit    AuditLog[]
+}
+
+/// Устройство или браузер. Позволяет фиксировать согласия до регистрации.
+model Device {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  channel   Channel
+  pushToken String?  @unique
+  cityId    Int?
+  city      City?    @relation(fields: [cityId], references: [id])
+  pushOn    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  consents Consent[]
+}
+
+/// Журнал согласий (ТЗ п. 7, «CRM»): только добавление, без изменения и удаления.
+/// Кто, когда, через какой канал, какую редакцию текста видел и что решил.
+model Consent {
+  id        BigInt      @id @default(autoincrement())
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id])
+  deviceId  String?
+  device    Device?     @relation(fields: [deviceId], references: [id])
+  type      ConsentType
+  version   String
+  textHash  String // sha256 полного текста, который был показан
+  granted   Boolean // true — дано, false — отказ или отзыв
+  channel   Channel
+  ipHash    String? // хеш IP с солью, не сам адрес
+  userAgent String?
+  createdAt DateTime    @default(now())
+
+  @@index([userId, type, createdAt])
+  @@index([deviceId, type, createdAt])
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  target    String // телефон или почта
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([target, createdAt])
+}
+
+/// Источник для парсера
+model Source {
+  id         Int        @id @default(autoincrement())
+  cityId     Int
+  city       City       @relation(fields: [cityId], references: [id])
+  name       String
+  url        String
+  kind       SourceKind @default(rss)
+  isActive   Boolean    @default(true)
+  lastRunAt  DateTime?
+  lastError  String?
+  autoPublish Boolean   @default(false) // доверенный источник: публиковать сразу, если ИИ не поставил флаг
+
+  news News[]
+}
+
+model News {
+  id          Int              @id @default(autoincrement())
+  cityId      Int
+  city        City             @relation(fields: [cityId], references: [id])
+  sourceId    Int?
+  source      Source?          @relation(fields: [sourceId], references: [id])
+  externalId  String?          @unique // guid или ссылка из источника, против дублей
+  title       String
+  lead        String?
+  body        String?
+  imageUrl    String?
+  sourceName  String
+  sourceUrl   String?
+  rubric      String           @default("Новости")
+  isHot       Boolean          @default(false)
+  status      ModerationStatus @default(pending)
+  aiScore     Float?
+  aiFlags     String[]
+  aiComment   String?
+  moderatorId String?
+  rejectReason String?
+  createdAt   DateTime         @default(now())
+  publishedAt DateTime?
+
+  @@index([cityId, status, publishedAt])
+}
+
+/// Афиша. Организатор присылает событие администратору, тот заводит и публикует.
+model Event {
+  id          Int              @id @default(autoincrement())
+  cityId      Int
+  city        City             @relation(fields: [cityId], references: [id])
+  title       String
+  description String?
+  place       String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  organizer   String?
+  contact     String? // контакт организатора, виден только в админке
+  imageUrl    String?
+  status      ModerationStatus @default(pending)
+  createdAt   DateTime         @default(now())
+
+  @@index([cityId, status, startsAt])
+}
+
+/// Городские службы. Федеральные номера (112, 101…) — в коде, они едины для РФ.
+model LocalPhone {
+  id     Int    @id @default(autoincrement())
+  cityId Int
+  city   City   @relation(fields: [cityId], references: [id])
+  name   String
+  number String
+  sort   Int    @default(0)
+}
+
+// ---------- Реклама: договоры ведёт менеджер, данные уходят в ОРД → ЕРИР ----------
+
+model Advertiser {
+  id        Int      @id @default(autoincrement())
+  name      String // «ООО «Кофейня на углу»»
+  inn       String
+  kind      String   @default("ul") // ul | ip | fl
+  contact   String?
+  ordId     String? // идентификатор контрагента в ОРД
+  createdAt DateTime @default(now())
+
+  contracts AdContract[]
+}
+
+model AdContract {
+  id            Int        @id @default(autoincrement())
+  advertiserId  Int
+  advertiser    Advertiser @relation(fields: [advertiserId], references: [id])
+  number        String
+  signedAt      DateTime
+  amountMonthly Decimal    @db.Decimal(12, 2) // ₽ без НДС — база для сбора 3%
+  startsAt      DateTime
+  endsAt        DateTime
+  ordId         String? // идентификатор договора в ОРД
+  createdAt     DateTime   @default(now())
+
+  creatives AdCreative[]
+}
+
+model AdCreative {
+  id         Int            @id @default(autoincrement())
+  contractId Int
+  contract   AdContract     @relation(fields: [contractId], references: [id])
+  cityId     Int
+  city       City           @relation(fields: [cityId], references: [id])
+  text       String
+  link       String?
+  imageUrl   String?
+  erid       String?        @unique // токен ОРД; без него показ запрещён
+  status     CreativeStatus @default(draft)
+  startsAt   DateTime
+  endsAt     DateTime
+  createdAt  DateTime       @default(now())
+
+  stats AdStat[]
+
+  @@index([cityId, status])
+}
+
+/// Статистика показов для ежемесячного отчёта в ОРД
+model AdStat {
+  id          BigInt     @id @default(autoincrement())
+  creativeId  Int
+  creative    AdCreative @relation(fields: [creativeId], references: [id])
+  day         DateTime   @db.Date
+  impressions Int        @default(0)
+  clicks      Int        @default(0)
+
+  @@unique([creativeId, day])
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

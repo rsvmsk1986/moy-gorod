@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мой город — прототип</title>
+<meta name="claude:search" content="Кликабельный прототип городского портала «Мой город»: сайт, мобильное приложение и админка. Город определяется по геолокации после отдельного согласия или выбирается вручную; лента новостей, афиша, реклама с маркировкой и горячие телефоны фильтруются по городу. В админке модерация новостей с ИИ-оценкой, афиша, рекламные договоры со сбором 3% и журнал согласий. Красно-белая палитра.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday civic product, clear and trustworthy
+   IDEA a city newspaper front page with a red masthead, the city name as the headline
+   PICTURE the working product itself: site, phone and admin, each opening mid-use
+   COLOUR variant A from the TZ: red #c8102e, white, greys; contrast ≥ 4.5:1 (ГОСТ Р 52872-2019)
+   TYPE Golos Text 800 for the masthead and titles, Golos Text for text
+   LAYOUT slim demo switcher; site = masthead band + feed and right rail; phone centred with controls beside; admin = tabs + tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#1b1b1f,#ececef);--mut:light-dark(#5d5d66,#a5a5ae);--line:light-dark(#e3e3e7,#2d2d33);--soft:light-dark(#f4f4f6,#1d1d21);--red:light-dark(#c8102e,#ff5a6e);--redbg:light-dark(#c8102e,#9e0c24);--ok:light-dark(#18794e,#4cc38a);--warn:light-dark(#a35200,#f0a030)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;letter-spacing:-.02em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pri{background:var(--redbg);color:#fff;border-color:transparent;font-weight:600}
+.ghost{border-color:transparent;background:transparent}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);width:100%}
+.mut{color:var(--mut)}.small{font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(4vw,16px);background:var(--soft);border-bottom:1px solid var(--line);font-size:14px}
+.demo .sw{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.demo .sw button{border:0;min-height:36px}
+.demo .sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.demo label{display:flex;gap:6px;align-items:center;margin-left:auto}
+.demo select{width:auto;padding:6px 10px;font-size:14px}
+</style>
+<div class="demo">
+  <div class="sw" role="tablist">
+    <button data-v="site" aria-pressed="true">Сайт</button>
+    <button data-v="app" aria-pressed="false">Приложение</button>
+    <button data-v="admin" aria-pressed="false">Админка</button>
+  </div>
+  <span class="mut">Прототип, все данные демонстрационные</span>
+  <label>Где вы «находитесь»: <select id="where"></select></label>
+  <button id="reset" class="ghost small">Сбросить демо</button>
+</div>
+
+<!-- ============ САЙТ ============ -->
+<style>
+.mast{background:var(--redbg);color:#fff;padding:14px max(4vw,16px) 0}
+.mrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;max-width:1240px;margin:0 auto}
+.logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center}
+.logo svg{flex:none}
+.citybtn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.srch{position:relative;flex:1 1 220px;max-width:360px}
+.srch input{background:#fff;color:#1b1b1f;border:0}
+.sugg{position:absolute;z-index:5;top:100%;left:0;right:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.15);overflow:hidden}
+.sugg button{display:block;width:100%;text-align:left;border:0;border-radius:0}
+.sugg button:hover,.sugg button:focus{background:var(--soft)}
+.login{margin-left:auto;background:#fff;color:#1b1b1f;border:0;font-weight:600}
+.where{max-width:1240px;margin:0 auto;padding:22px 0 18px}
+.where .lbl{opacity:.85;font-size:15px}
+.where h1{font-size:clamp(34px,6vw,56px);font-weight:800}
+.where .how{font-size:14px;opacity:.9;margin-top:6px}
+.nav{display:flex;gap:4px;max-width:1240px;margin:0 auto;overflow-x:auto}
+.nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;white-space:nowrap;font-weight:500}
+.nav a.on{background:var(--bg);color:var(--ink)}
+.page{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+@media(max-width:900px){.page{grid-template-columns:minmax(0,1fr)}}
+.hot{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;padding-bottom:22px;border-bottom:2px solid var(--ink);margin-bottom:18px}
+@media(max-width:600px){.hot{grid-template-columns:minmax(0,1fr)}}
+.hot .art{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--soft)}
+.hot h2{font-size:clamp(24px,3vw,32px);margin:10px 0 6px}
+.feed article{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px}
+.feed time{font-weight:700;font-variant-numeric:tabular-nums}
+.feed h3{font-size:18px;font-weight:600;margin-bottom:4px}
+.rail section{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.rail h2{font-size:20px;margin-bottom:10px}
+.ad{border-radius:10px;background:var(--soft);padding:12px;margin-bottom:10px}
+.ad b{display:block}
+.ad .mark{font-size:13px;color:var(--mut);margin-top:6px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:15px}
+.ph b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ph .h{grid-column:1/-1;font-size:13px;color:var(--mut);margin-top:8px}
+.ev{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.ev .d{background:var(--redbg);color:#fff;border-radius:8px;text-align:center;font-weight:800;line-height:1.1;padding:6px 0;font-size:20px}
+.ev .d small{display:block;font-size:12px;font-weight:500}
+.foot{background:var(--soft);padding:24px max(4vw,16px);font-size:14px}
+.foot div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 24px}
+.foot a{color:var(--ink)}
+.banner{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:18px;z-index:20}
+.banner h3{font-size:19px;margin-bottom:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:14px;background:var(--soft);border-radius:10px;padding:8px 12px;margin-top:8px}
+</style>
+<div id="site">
+  <header class="mast">
+    <div class="mrow">
+      <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2c-6 0-10.5 4.5-10.5 10.2C4.5 19.8 15 28 15 28s10.5-8.2 10.5-15.8C25.5 6.5 21 2 15 2z" fill="#fff"/><rect x="10" y="9" width="4" height="8" fill="#c8102e"/><rect x="15" y="6" width="5" height="11" fill="#c8102e"/></svg>Мой город</div>
+      <div class="srch"><input id="cq" placeholder="Найти город…" autocomplete="off" aria-label="Поиск города"><div class="sugg" id="sugg" hidden></div></div>
+      <button class="citybtn" id="geoBtn">Определить автоматически</button>
+      <button class="login" id="loginBtn">Войти</button>
+    </div>
+    <div class="where"><div class="lbl">Вы в городе</div><h1 id="cityName">Москва</h1><div class="how" id="cityHow"></div></div>
+    <nav class="nav" id="snav"><a href="#" class="on" data-s="hot">Горячее</a><a href="#" data-s="news">Новости</a><a href="#" data-s="events">Афиша</a><a href="#" data-s="phones">Телефоны</a></nav>
+  </header>
+  <main class="page">
+    <div>
+      <div class="hot" id="hot"></div>
+      <h2 style="font-size:22px;margin-bottom:4px">Лента города</h2>
+      <div class="feed" id="feed"></div>
+    </div>
+    <aside class="rail">
+      <section><h2>Предложения города</h2><div id="ads"></div></section>
+      <section><h2>Афиша</h2><div id="events"></div></section>
+      <section><h2>Горячие телефоны</h2><div class="ph" id="phones"></div></section>
+    </aside>
+  </main>
+  <footer class="foot"><div><b>Мой город</b><a href="#">Политика обработки персональных данных</a><a href="#">Согласие на обработку геоданных</a><a href="#">Пользовательское соглашение</a><a href="#">Рекламодателям</a><span class="mut">Реклама на сайте маркируется, сведения передаются в ЕРИР</span></div></footer>
+</div>
+
+<!-- ============ ПРИЛОЖЕНИЕ ============ -->
+<style>
+#app{padding:28px max(4vw,16px) 48px;display:grid;grid-template-columns:auto minmax(0,360px);gap:36px;justify-content:center;align-items:start}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.phone{width:min(360px,100%);height:740px;border:10px solid #18181b;border-radius:44px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.sbar{display:flex;justify-content:space-between;padding:10px 22px 4px;font-size:13px;font-weight:600}
+.atop{padding:6px 18px 12px;background:var(--redbg);color:#fff}
+.atop small{opacity:.85}
+.atop button{background:transparent;color:#fff;border:0;padding:0;font-size:24px;font-weight:800;min-height:auto;text-align:left}
+.abody{flex:1;overflow-y:auto;padding:4px 16px}
+.abody article{padding:12px 0;border-bottom:1px solid var(--line)}
+.abody h3{font-size:16px;font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);font-size:12px}
+.tabs button{border:0;border-radius:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--bg)}
+.tabs button[aria-pressed=true]{color:var(--red);font-weight:700}
+.tabs svg{width:22px;height:22px}
+.over{position:absolute;inset:0;background:var(--bg);padding:48px 24px 24px;display:flex;flex-direction:column;z-index:3}
+.over h2{font-size:24px;margin:18px 0 10px}
+.over .pin{width:84px;height:84px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.over .grow{flex:1}
+.over button{width:100%;margin-top:8px;min-height:48px}
+.toast{position:absolute;left:12px;right:12px;top:44px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;z-index:4;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast .row{margin-top:8px}
+.toast button{min-height:36px;background:var(--bg);color:var(--ink);border:0}
+.ctl h2{font-size:26px;margin-bottom:10px}
+.ctl ol{padding-left:20px;margin:0 0 16px}
+.ctl li{margin-bottom:6px}
+.ctl button{width:100%;margin-bottom:8px;text-align:left}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:75%;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:16px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.sheet .lst{overflow-y:auto}
+.sheet .lst button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+</style>
+<div id="app" hidden>
+  <div class="phone">
+    <div class="sbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+    <div class="atop"><small>Вы в городе</small><br><button id="aCity">Москва ▾</button></div>
+    <div class="abody" id="abody"></div>
+    <div class="tabs" id="atabs">
+      <button data-t="feed" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Лента</button>
+      <button data-t="events" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Афиша</button>
+      <button data-t="phones" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Телефоны</button>
+      <button data-t="profile" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Профиль</button>
+    </div>
+    <div id="aover"></div>
+  </div>
+  <div class="ctl">
+    <h2>Сценарии из ТЗ, п. 3.1</h2>
+    <ol class="small">
+      <li>Первый запуск: отдельный экран согласия, галочка не стоит.</li>
+      <li>Смена города: приложение спрашивает «Вы в …? Переключить?» и само не переключает.</li>
+      <li>Ручной выбор всегда доступен по нажатию на название города.</li>
+      <li>Отказ: работает ручной выбор из списка.</li>
+    </ol>
+    <button id="aFirst">↺ Запустить «первый запуск» заново</button>
+    <button id="aTrip">Симулировать приезд в другой город</button>
+    <p class="small mut">Фоновая геолокация на старте не используется (п. 5.3): город проверяется только при открытии приложения. Кнопка выше имитирует такое открытие.</p>
+  </div>
+</div>
+
+<!-- ============ АДМИНКА ============ -->
+<style>
+#admin{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+.atabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
+.atabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.atabs .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--redbg);color:#fff;font-size:12px;line-height:20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ai{font-size:13px;padding:3px 8px;border-radius:8px;display:inline-block;white-space:nowrap;font-weight:600}
+.ai.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.ai.fl{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{min-height:34px;font-size:14px}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.frm label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.frm .full{grid-column:1/-1}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:16px}
+.kpi div{background:var(--soft);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+</style>
+<div id="admin" hidden>
+  <h1 style="font-size:36px">Панель управления</h1>
+  <p class="mut small" style="margin:6px 0 0">Роль: модератор. Реклама и афиша заводятся администратором или менеджером, рекламодатель доступа сюда не имеет.</p>
+  <div class="atabs" id="atabsA">
+    <button data-a="queue" aria-pressed="true">Новости на модерации<span class="cnt" id="cQ"></span></button>
+    <button data-a="manual" aria-pressed="false">Новая публикация</button>
+    <button data-a="evq" aria-pressed="false">Афиша<span class="cnt" id="cE"></span></button>
+    <button data-a="ads" aria-pressed="false">Реклама и сбор 3%</button>
+    <button data-a="consents" aria-pressed="false">Журнал согласий</button>
+  </div>
+  <div id="apanel"></div>
+</div>
+
+<!-- модалка входа / ЛК -->
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:30}
+.mbox{background:var(--bg);border-radius:18px;width:min(440px,100%);padding:22px;max-height:90vh;overflow-y:auto}
+.mbox h2{font-size:26px;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--bg);font-weight:600}
+.vk{width:100%;background:#0077ff;color:#fff;border:0;font-weight:600;min-height:46px;margin-top:8px}
+.sw2{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.tg{width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative;flex:none;padding:0;min-height:30px}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tg[aria-checked=true]{background:var(--ok)}
+.tg[aria-checked=true]::after{left:25px}
+</style>
+<div id="modal"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CONSENT_V='Согласие на обработку геоданных, редакция 1.0';
+
+const CITIES=[["Москва",55.756,37.617],["Санкт-Петербург",59.934,30.335],["Новосибирск",55.008,82.936],["Екатеринбург",56.839,60.606],["Казань",55.796,49.106],["Нижний Новгород",56.327,44.006],["Челябинск",55.164,61.437],["Самара",53.196,50.100],["Ростов-на-Дону",47.236,39.702],["Краснодар",45.036,38.975],["Уфа",54.739,55.972],["Пермь",58.011,56.250],["Воронеж",51.672,39.184],["Красноярск",56.015,92.893],["Тюмень",57.153,65.534],["Ярославль",57.626,39.885],["Тула",54.193,37.617],["Сочи",43.586,39.723],["Калининград",54.710,20.452],["Владивосток",43.116,131.886]];
+const SPOTS=[["Казань, центр",55.79,49.12],["Химки (пригород Москвы)",55.889,37.445],["Самара, набережная",53.20,50.11],["Пушкин (пригород Петербурга)",59.72,30.41],["Сочи, Адлер",43.43,39.92]];
+const hav=(a,b,c,d)=>{const r=x=>x*Math.PI/180,R=6371,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const nearest=(la,lo)=>CITIES.map(c=>[c[0],hav(la,lo,c[1],c[2])]).sort((a,b)=>a[1]-b[1])[0];
+
+const T=["Ремонт трамвайных путей: какие улицы перекроют на выходных","Открылся каток в центральном парке, вход бесплатный до 10:00","Городская поликлиника переходит на запись через приложение","В микрорайонах проверят качество уборки снега","Мэрия объявила приём заявок на благоустройство дворов","Две новые автобусные остановки получили обогрев","Библиотеки продлевают часы работы на время каникул","Отключение горячей воды: график по районам","Ярмарка фермерских продуктов пройдёт у главной площади","В школах начинается запись в первые классы"];
+const SRC=["Пресс-служба администрации","Городской портал (парсинг)","Редакция","Telegram-канал «Новости города»"];
+function seedNews(){const out=[];let id=1;for(const [c] of CITIES){for(let i=0;i<6;i++){const k=(c.length*3+i*7)%T.length;out.push({id:id++,city:c,t:T[k],src:SRC[(i+c.length)%SRC.length],time:`${String(19-i*2).padStart(2,'0')}:${['05','40','15','50','25','10'][i]}`,st:'pub'})}}return out}
+const S0=()=>({city:'Москва',how:'manual',geoConsent:null,siteAsked:false,user:null,
+ news:seedNews(),
+ queue:[{id:901,city:'Казань',t:'На Баумана заработала новая пешеходная зона с подогревом плитки',src:'kazan-news.example (парсинг)',ai:[.95,'ok','Нарушений не найдено']},{id:902,city:'Москва',t:'ШОК!!! Все цены в городе упадут вдвое уже завтра',src:'msk-today.example (парсинг)',ai:[.31,'fl','Кликбейт, нет первоисточника']},{id:903,city:'Самара',t:'Кафе «Волжский берег» дарит скидку 50% всем читателям',src:'samara.example (парсинг)',ai:[.42,'fl','Похоже на рекламу без маркировки (erid)']},{id:904,city:'Москва',t:'Станцию метро закроют на вход с 22:00 из-за ремонта эскалатора',src:'Пресс-служба метрополитена (парсинг)',ai:[.92,'ok','Нарушений не найдено']}],
+ evq:[{id:1,city:'Москва',t:'Выставка «Город будущего»',d:'14',m:'дек',who:'Организатор: ООО «Арт-Пространство»'},{id:2,city:'Казань',t:'Новогодний джазовый концерт',d:'20',m:'дек',who:'Организатор: филармония'}],
+ events:[{city:'Москва',t:'Ёлка на Тверской: открытие',d:'12',m:'дек'},{city:'Москва',t:'Лекторий «История метро»',d:'16',m:'дек'},{city:'Казань',t:'Ярмарка ремёсел в Кремле',d:'13',m:'дек'},{city:'Самара',t:'Хоккей: домашний матч',d:'15',m:'дек'},{city:'Санкт-Петербург',t:'Ночь музеев: зимняя программа',d:'19',m:'дек'}],
+ ads:[{id:1,adv:'ООО «Кофейня на углу»',city:'Москва',txt:'Второй кофе в подарок до 31 декабря',sum:15000,erid:'2VtzqwM7Kd3',period:'дек 2026'},{id:2,adv:'ИП Сафина А. Р.',city:'Казань',txt:'Студия йоги: первое занятие бесплатно',sum:12000,erid:'2VtzqvQx81b',period:'дек 2026'},{id:3,adv:'ООО «Выставочный центр»',city:'Самара',txt:'Выставка «Зимний сад», билеты со скидкой',sum:20000,erid:'2VtzqxL0pA9',period:'дек 2026'}],
+ log:[{at:'07.12.2026 18:02',who:'Устройство a91f…',ch:'Сайт',type:'Геолокация, активный режим',act:'дано'},{at:'07.12.2026 19:44',who:'+7 9•• ••• 12 40',ch:'iOS',type:'Геолокация, активный режим',act:'дано'},{at:'07.12.2026 21:10',who:'Устройство 3c07…',ch:'Android',type:'Геолокация, активный режим',act:'отказ'}],
+ app:{started:false,tab:'feed',prompt:null,sheet:false},view:'site'});
+let st=S0();
+const LOCAL={"Москва":[["Мосводоканал","+7 495 663-70-00"],["Справочная мэрии","+7 495 777-77-77"]],"Казань":[["Водоканал","+7 843 231-62-31"],["Администрация","+7 843 299-15-15"]],"Самара":[["Самарские коммунальные системы","+7 846 300-00-00"],["Администрация","+7 846 332-43-00"]]};
+const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const logC=(ch,act,type='Геолокация, активный режим')=>st.log.unshift({at:now(),who:st.user?st.user.id:'Устройство '+Math.random().toString(16).slice(2,6)+'…',ch,type,act});
+const howTxt=()=>({geo:'Определено по геолокации с вашего согласия. Координаты не сохраняются.',ip:'Определено приблизительно по IP-адресу. Можно выбрать город вручную.',manual:'Выбрано вручную. Сохранено в cookie.'}[st.how]);
+const spot=()=>SPOTS[$('#where').selectedIndex];
+const setCity=(c,how)=>{st.city=c;st.how=how;render()};
+
+/* ---------- сайт ---------- */
+function renderSite(){
+ $('#cityName').textContent=st.city;$('#cityHow').textContent=howTxt();
+ const n=st.news.filter(x=>x.city===st.city&&x.st==='pub');
+ const h=n[0];
+ $('#hot').innerHTML=h?`<div class="art">${pic(st.city)}</div><div><span class="tag">Горячее</span><h2>${esc(h.t)}</h2><p class="mut small">${esc(h.src)} · сегодня, ${esc(h.time)}</p>${n.slice(1,3).map(x=>`<p style="margin:10px 0 0;font-weight:600">${esc(x.t)}</p>`).join('')}</div>`:'<p class="mut">Новостей пока нет</p>';
+ $('#feed').innerHTML=n.slice(1).map(x=>`<article><time>${esc(x.time)}</time><div><h3>${esc(x.t)}</h3><span class="mut small">${esc(x.src)}</span></div></article>`).join('');
+ const a=st.ads.filter(x=>x.city===st.city);
+ $('#ads').innerHTML=a.length?a.map(x=>`<div class="ad"><b>${esc(x.txt)}</b><div class="mark">Реклама · ${esc(x.adv)} · erid: ${esc(x.erid)}</div></div>`).join(''):'<p class="mut small">В этом городе пока нет предложений. <a href="#">Разместить рекламу</a></p>';
+ const e=st.events.filter(x=>x.city===st.city);
+ $('#events').innerHTML=e.length?e.map(x=>`<div class="ev"><div class="d">${esc(x.d)}<small>${esc(x.m)}</small></div><div>${esc(x.t)}</div></div>`).join(''):'<p class="mut small">Событий пока нет</p>';
+ $('#phones').innerHTML=phonesHTML();
+}
+function phonesHTML(){const l=LOCAL[st.city]||[["Водоканал","уточняется"],["Администрация","уточняется"]];return `<span class="h">Экстренные службы, единые для России</span>${[["Единый номер","112"],["Пожарная охрана","101"],["Полиция","102"],["Скорая помощь","103"]].map(p=>`<span>${p[0]}</span><b>${p[1]}</b>`).join('')}<span class="h">Городские службы: ${esc(st.city)}</span>${l.map(p=>`<span>${esc(p[0])}</span><b>${esc(p[1])}</b>`).join('')}`}
+function pic(c){let s=c.length*97,r=()=>(s=s*16807%2147483647)/2147483647;let b='';for(let i=0;i<14;i++){const w=30+r()*40,h=40+r()*110,x=i*45-10;b+=`<rect x="${x}" y="${190-h}" width="${w}" height="${h}" fill="${i%3?'#e9e9ed':'#d7d7dd'}"/>`;for(let j=0;j<Math.floor(h/22);j++)b+=`<rect x="${x+8}" y="${196-h+j*22}" width="8" height="8" fill="${r()>.6?'#ffd36b':'#c9c9d1'}"/>`}
+ return `<svg viewBox="0 0 600 340" preserveAspectRatio="xMidYMax slice" width="100%" height="100%"><rect width="600" height="340" fill="#c8102e"/><circle cx="470" cy="80" r="40" fill="#ff6b7d"/><g transform="translate(0,110)">${b}</g><rect y="300" width="600" height="40" fill="#8e0b20"/><text x="24" y="56" fill="#fff" font-family="Golos Text, system-ui, sans-serif" font-weight="800" font-size="38">${esc(c)}</text></svg>`}
+
+function siteBanner(){
+ if(st.siteAsked||st.view!=='site')return '';
+ return `<div class="banner" role="dialog" aria-labelledby="bt"><h3 id="bt">Определить ваш город автоматически?</h3>
+ <p class="small mut" style="margin:0">Мы используем координаты только чтобы выбрать ближайший крупный город и показать его новости. Координаты не сохраняются и не передаются третьим лицам.</p>
+ <label class="chk"><input type="checkbox" id="bc"> <span>Я даю согласие на обработку данных о моём местоположении для определения города (<a href="#">текст согласия</a>)</span></label>
+ <div class="row"><button class="pri" id="bOk" disabled>Разрешить и определить</button><button id="bNo">Выберу вручную</button></div></div>`}
+
+/* ---------- приложение ---------- */
+function renderApp(){
+ $('#aCity').textContent=st.city+' ▾';
+ document.querySelectorAll('#atabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===st.app.tab));
+ const t=st.app.tab,B=$('#abody');
+ if(t==='feed'){const a=st.ads.find(x=>x.city===st.city);const n=st.news.filter(x=>x.city===st.city&&x.st==='pub');B.innerHTML=n.slice(0,3).map(art).join('')+(a?`<div class="ad" style="margin:10px 0"><b>${esc(a.txt)}</b><div class="mark">Реклама · ${esc(a.adv)} · erid: ${esc(a.erid)}</div></div>`:'')+n.slice(3).map(art).join('')}
+ if(t==='events'){const e=st.events.filter(x=>x.city===st.city);B.innerHTML='<h3 style="margin:10px 0">Афиша</h3>'+(e.length?e.map(x=>`<div class="ev"><div class="d">${esc(x.d)}<small>${esc(x.m)}</small></div><div>${esc(x.t)}</div></div>`).join(''):'<p class="mut">Событий пока нет</p>')}
+ if(t==='phones')B.innerHTML='<div class="ph" style="padding:8px 0">'+phonesHTML()+'</div>';
+ if(t==='profile')B.innerHTML=`<h3 style="margin:12px 0">Профиль</h3>${st.user?`<p>${esc(st.user.id)}</p>`:'<button class="pri" id="apLogin" style="width:100%">Войти или зарегистрироваться</button>'}${geoSwitch()}<div class="sw2"><div><b>Уведомления о событиях города</b><div class="small mut">Важные события: ${esc(st.city)}</div></div><button class="tg" role="switch" aria-checked="true" aria-label="Уведомления"></button></div>`;
+ let o='';
+ if(!st.app.started)o=`<div class="over"><div class="pin"><svg width="44" height="44" viewBox="0 0 30 30"><path d="M15 2c-6 0-10.5 4.5-10.5 10.2C4.5 19.8 15 28 15 28s10.5-8.2 10.5-15.8C25.5 6.5 21 2 15 2z" fill="#c8102e"/><circle cx="15" cy="12" r="4" fill="#fff"/></svg></div><h2>Разрешить «Мой город» определять ваше местоположение?</h2><p class="small mut">Это нужно, чтобы показывать новости и события рядом с вами. Координаты используются только для выбора города, не сохраняются и не передаются третьим лицам.</p><label class="chk"><input type="checkbox" id="ac"><span>Разрешаю обработку данных о моём местоположении для автоматического определения города</span></label><div class="grow"></div><button class="pri" id="aOk" disabled>Продолжить</button><button id="aNo">Не сейчас, выберу город сам</button></div>`;
+ else if(st.app.sheet)o=`<div class="sheet"><b>Выберите город</b><input id="aq" placeholder="Поиск города" autocomplete="off"><div class="lst" id="alst">${cityList('')}</div><button id="aClose">Закрыть</button></div>`;
+ if(st.app.prompt)o+=`<div class="toast">${esc(st.app.prompt.t)}<div class="row">${st.app.prompt.b.map((x,i)=>`<button data-p="${i}">${esc(x)}</button>`).join('')}</div></div>`;
+ $('#aover').innerHTML=o;
+}
+const art=x=>`<article><span class="small mut">${esc(x.time)} · ${esc(x.src)}</span><h3>${esc(x.t)}</h3></article>`;
+const cityList=q=>CITIES.filter(c=>c[0].toLowerCase().includes(q.toLowerCase())).map(c=>`<button data-c="${esc(c[0])}">${esc(c[0])}</button>`).join('');
+const geoSwitch=()=>`<div class="sw2"><div><b>Использовать моё местоположение для определения города</b><div class="small mut">${st.geoConsent?'Включено. Согласие от '+esc(st.geoConsent):'Выключено. Город выбирается вручную.'}</div></div><button class="tg" id="geoT" role="switch" aria-checked="${!!st.geoConsent}" aria-label="Геолокация"></button></div>`;
+
+/* ---------- админка ---------- */
+let aTab='queue';
+function renderAdmin(){
+ $('#cQ').textContent=st.queue.length;$('#cE').textContent=st.evq.length;
+ document.querySelectorAll('#atabsA button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===aTab));
+ const P=$('#apanel');
+ if(aTab==='queue')P.innerHTML=st.queue.length?`<p class="small mut">Новости собираются парсером из источников, ИИ ставит предварительную оценку. Публикует всегда человек.</p><div class="scroll"><table class="stack"><thead><tr><th>Город</th><th>Заголовок и источник</th><th>Проверка ИИ</th><th>Действие</th></tr></thead><tbody>${st.queue.map(q=>`<tr><td data-l="Город">${esc(q.city)}</td><td data-l="Новость"><b>${esc(q.t)}</b><div class="small mut">${esc(q.src)}</div></td><td data-l="ИИ"><span class="ai ${q.ai[1]}">${q.ai[1]==='ok'?'Чисто':'Флаг'} · ${q.ai[0].toFixed(2)}</span><div class="small mut">${esc(q.ai[2])}</div></td><td data-l=""><div class="acts"><button class="pri" data-pub="${q.id}">Опубликовать</button><button data-rej="${q.id}">Отклонить</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Очередь пуста, всё проверено</div>';
+ if(aTab==='manual')P.innerHTML=`<form class="frm" id="mf"><label>Город<select id="mCity">${CITIES.map(c=>`<option${c[0]===st.city?' selected':''}>${esc(c[0])}</option>`).join('')}</select></label><label>Рубрика<select id="mRub"><option>Новости</option><option>Происшествия</option><option>ЖКХ</option><option>Транспорт</option></select></label><label class="full">Заголовок<input id="mT" required placeholder="Например: С понедельника меняется расписание автобуса № 12"></label><label class="full">Текст<textarea id="mB" rows="4"></textarea></label><div class="full row"><button class="pri">Опубликовать</button><button type="button" id="mAi">Проверить ИИ перед публикацией</button><span class="small mut" id="mRes" style="align-self:center"></span></div></form>`;
+ if(aTab==='evq')P.innerHTML=st.evq.length?`<p class="small mut">Организаторы присылают события администратору, после проверки они попадают в афишу города.</p><div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Город</th><th>Событие</th><th>Действие</th></tr></thead><tbody>${st.evq.map(e=>`<tr><td data-l="Дата" class="n">${esc(e.d)} ${esc(e.m)}</td><td data-l="Город">${esc(e.city)}</td><td data-l="Событие"><b>${esc(e.t)}</b><div class="small mut">${esc(e.who)}</div></td><td data-l=""><div class="acts"><button class="pri" data-eok="${e.id}">В афишу</button><button data-eno="${e.id}">Отклонить</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Новых событий нет</div>';
+ if(aTab==='ads'){const tot=st.ads.reduce((s,a)=>s+a.sum,0);const f=n=>n.toLocaleString('ru-RU')+' ₽';
+  P.innerHTML=`<div class="kpi"><div><span class="small mut">Договоров</span><b>${st.ads.length}</b></div><div><span class="small mut">Выручка в месяц</span><b>${f(tot)}</b></div><div><span class="small mut">Сбор 3% в бюджет</span><b>${f(Math.round(tot*.03))}</b></div></div>
+  <form class="frm" id="af"><label>Рекламодатель<input id="fAdv" required placeholder="ООО «Пример»"></label><label>Город<select id="fCity">${CITIES.map(c=>`<option${c[0]===st.city?' selected':''}>${esc(c[0])}</option>`).join('')}</select></label><label>Сумма в месяц, ₽<input id="fSum" type="number" min="0" value="15000"></label><label class="full">Текст предложения<input id="fTxt" required placeholder="Скидка 20% на ужин по будням"></label><div class="full row"><button class="pri">Получить erid в ОРД и разместить</button><span class="small mut" style="align-self:center">Менеджер заводит договор после согласования с рекламодателем</span></div></form>
+  <div class="scroll"><table class="stack"><thead><tr><th>Рекламодатель</th><th>Город</th><th>Креатив</th><th>erid</th><th style="text-align:right">В месяц</th><th style="text-align:right">Сбор 3%</th></tr></thead><tbody>${st.ads.map(a=>`<tr><td data-l="Рекламодатель">${esc(a.adv)}</td><td data-l="Город">${esc(a.city)}</td><td data-l="Креатив">${esc(a.txt)}</td><td data-l="erid"><code>${esc(a.erid)}</code></td><td data-l="В месяц" class="n">${f(a.sum)}</td><td data-l="Сбор 3%" class="n">${f(Math.round(a.sum*.03))}</td></tr>`).join('')}</tbody></table></div>`}
+ if(aTab==='consents')P.innerHTML=`<p class="small mut">Фиксируется кто, когда, через какой канал и какую редакцию текста видел: «${esc(CONSENT_V)}». Отзыв согласия записывается отдельной строкой.</p><div class="scroll"><table class="stack"><thead><tr><th>Когда</th><th>Пользователь</th><th>Канал</th><th>Тип согласия</th><th>Решение</th></tr></thead><tbody>${st.log.map(l=>`<tr><td data-l="Когда" class="n">${esc(l.at)}</td><td data-l="Кто">${esc(l.who)}</td><td data-l="Канал">${esc(l.ch)}</td><td data-l="Тип">${esc(l.type)}</td><td data-l="Решение"><span class="ai ${l.act==='дано'?'ok':'fl'}">${esc(l.act)}</span></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- модалка ---------- */
+let mMode='phone',mStep=0;
+function renderModal(open){
+ if(!open){$('#modal').innerHTML='';return}
+ if(st.user){$('#modal').innerHTML=`<div class="modal"><div class="mbox"><h2>Личный кабинет</h2><p>${esc(st.user.id)}<br><span class="small mut">Вход через ${esc(st.user.via)}</span></p>${geoSwitch()}<div class="sw2"><div><b>Мой город по умолчанию</b><div class="small mut">${esc(st.city)}</div></div></div><div class="row" style="margin-top:12px"><button id="mOut">Выйти</button><button class="pri" id="mX">Готово</button></div></div></div>`;return}
+ $('#modal').innerHTML=`<div class="modal"><div class="mbox"><h2>Вход и регистрация</h2><div class="seg"><button data-m="phone" aria-pressed="${mMode==='phone'}">Телефон</button><button data-m="email" aria-pressed="${mMode==='email'}">Почта</button></div>
+ ${mStep===0?`<label class="small mut">${mMode==='phone'?'Номер телефона':'Электронная почта'}<input id="mId" ${mMode==='phone'?'type="tel" value="+7 "':'type="email" placeholder="name@mail.ru"'}></label><button class="pri" id="mGo" style="width:100%;margin-top:10px">Получить код</button>`:`<label class="small mut">Код из ${mMode==='phone'?'СМС':'письма'} (демо: любые 4 цифры)<input id="mCode" inputmode="numeric" maxlength="4"></label><button class="pri" id="mGo" style="width:100%;margin-top:10px">Войти</button>`}
+ <button class="vk" id="mVk">Войти с VK ID</button><p class="small mut">Регистрируясь, вы принимаете <a href="#">пользовательское соглашение</a>. Согласие на обработку персональных данных даётся отдельно на следующем шаге.</p><button class="ghost" id="mX">Закрыть</button></div></div>`;
+}
+
+/* ---------- общее ---------- */
+function render(){
+ ['site','app','admin'].forEach(v=>{$('#'+v).hidden=st.view!==v});
+ document.querySelectorAll('.demo .sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
+ renderSite();renderApp();renderAdmin();
+ let bn=document.getElementById('bnr');if(!bn){bn=document.createElement('div');bn.id='bnr';document.body.appendChild(bn)}bn.innerHTML=siteBanner();
+}
+function geoDetect(ch){const s=spot(),n=nearest(s[1],s[2]);setCity(n[0],'geo');return n}
+function ipFallback(){setCity('Москва','ip')}
+
+$('#where').innerHTML=SPOTS.map(s=>`<option>${esc(s[0])}</option>`).join('');
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,a');if(!t)return;
+ if(t.matches('a[href="#"]'))e.preventDefault();
+ if(t.dataset.v){st.view=t.dataset.v;render()}
+ if(t.id==='reset'){st=S0();aTab='queue';renderModal(false);render()}
+ if(t.dataset.s){document.querySelectorAll('#snav a').forEach(a=>a.classList.toggle('on',a===t));const m={hot:'#hot',news:'#feed',events:'#events',phones:'#phones'}[t.dataset.s];document.querySelector(m).scrollIntoView({behavior:'smooth',block:'start'})}
+ if(t.id==='bOk'){st.siteAsked=true;st.geoConsent=now();logC('Сайт','дано');geoDetect()}
+ if(t.id==='bNo'){st.siteAsked=true;logC('Сайт','отказ');ipFallback()}
+ if(t.id==='geoBtn'){if(st.geoConsent)geoDetect();else{st.siteAsked=false;render()}}
+ if(t.closest('#sugg')&&t.dataset.c){$('#cq').value='';$('#sugg').hidden=true;setCity(t.dataset.c,'manual')}
+ if(t.id==='loginBtn'||t.id==='apLogin'){mStep=0;renderModal(true)}
+ if(t.dataset.m){mMode=t.dataset.m;mStep=0;renderModal(true)}
+ if(t.id==='mGo'){if(mStep===0){if(($('#mId').value||'').replace(/\D/g,'').length<4&&!$('#mId').value.includes('@')){$('#mId').focus();return}st._id=$('#mId').value;mStep=1;renderModal(true)}else{st.user={id:st._id,via:mMode==='phone'?'телефон':'почту'};renderModal(true);render();$('#loginBtn').textContent='Кабинет'}}
+ if(t.id==='mVk'){st.user={id:'Иван П. (VK ID)',via:'VK ID'};renderModal(true);render();$('#loginBtn').textContent='Кабинет'}
+ if(t.id==='mX'){renderModal(false)}
+ if(t.id==='mOut'){st.user=null;$('#loginBtn').textContent='Войти';renderModal(false);render()}
+ if(t.id==='geoT'){if(st.geoConsent){st.geoConsent=null;logC(st.view==='app'?'iOS':'Сайт','отозвано');st.how='manual'}else{st.geoConsent=now();logC(st.view==='app'?'iOS':'Сайт','дано');geoDetect()}render();if($('#modal').innerHTML)renderModal(true)}
+ if(t.dataset.t){st.app.tab=t.dataset.t;renderApp()}
+ if(t.id==='aOk'){st.app.started=true;st.geoConsent=now();logC('iOS','дано');geoDetect()}
+ if(t.id==='aNo'){st.app.started=true;st.app.sheet=true;logC('iOS','отказ');render()}
+ if(t.id==='aCity'){st.app.sheet=true;renderApp()}
+ if(t.id==='aClose'){st.app.sheet=false;renderApp()}
+ if(t.closest('#alst')&&t.dataset.c){st.app.sheet=false;setCity(t.dataset.c,'manual')}
+ if(t.id==='aFirst'){st.app.started=false;st.app.sheet=false;st.app.prompt=null;renderApp()}
+ if(t.id==='aTrip'){if(!st.geoConsent){st.app.prompt={t:'Геолокация выключена: приложение не знает, где вы. Город можно сменить вручную.',b:['Понятно'],k:'x'};renderApp();return}
+  const opts=SPOTS.map(s=>nearest(s[1],s[2])[0]).filter(c=>c!==st.city);const c=opts[0]||'Самара';st.app.prompt={t:`Вы в городе ${c}? Переключить?`,b:['Да, переключить','Нет'],k:'sw',c};renderApp()}
+ if(t.dataset.p!==undefined){const p=st.app.prompt;st.app.prompt=null;if(p.k==='sw'&&t.dataset.p==='0'){st.city=p.c;st.how='geo';st.app.prompt={t:`Подписаться на уведомления о событиях: ${p.c}?`,b:['Подписаться','Не нужно'],k:'x'}}render()}
+ if(t.dataset.a){aTab=t.dataset.a;renderAdmin()}
+ if(t.dataset.pub){const i=st.queue.findIndex(q=>q.id==t.dataset.pub),q=st.queue.splice(i,1)[0];st.news.unshift({id:q.id,city:q.city,t:q.t,src:q.src.replace(' (парсинг)',''),time:now().slice(11),st:'pub'});render()}
+ if(t.dataset.rej){st.queue=st.queue.filter(q=>q.id!=t.dataset.rej);render()}
+ if(t.dataset.eok){const i=st.evq.findIndex(q=>q.id==t.dataset.eok),q=st.evq.splice(i,1)[0];st.events.unshift(q);render()}
+ if(t.dataset.eno){st.evq=st.evq.filter(q=>q.id!=t.dataset.eno);render()}
+ if(t.id==='mAi'){const v=$('#mT').value;const bad=/!!!|шок|скидк|бесплатно|% /i.test(v);$('#mRes').textContent=v?bad?'ИИ: флаг, похоже на кликбейт или рекламу':'ИИ: нарушений не найдено':'Введите заголовок'}
+});
+document.addEventListener('submit',e=>{e.preventDefault();
+ if(e.target.id==='mf'){st.news.unshift({id:Date.now(),city:$('#mCity').value,t:$('#mT').value,src:'Редакция',time:now().slice(11),st:'pub'});$('#mRes').textContent='Опубликовано: '+$('#mCity').value;e.target.reset()}
+ if(e.target.id==='af'){const id=Date.now();st.ads.push({id,adv:$('#fAdv').value,city:$('#fCity').value,txt:$('#fTxt').value,sum:+$('#fSum').value||0,erid:'2Vtzq'+id.toString(36).slice(-6),period:'дек 2026'});renderAdmin();renderSite()}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='cq'){const q=e.target.value.trim(),S=$('#sugg');S.innerHTML=q?cityList(q)||'<div class="empty small">Город не найден</div>':'';S.hidden=!q}
+ if(e.target.id==='aq')$('#alst').innerHTML=cityList(e.target.value);
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='bc')$('#bOk').disabled=!e.target.checked;
+ if(e.target.id==='ac')$('#aOk').disabled=!e.target.checked;
+});
+render();
+}
+</script>
+</body>
+</html>

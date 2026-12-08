@@ -1,0 +1,19 @@
+# Локальная разработка. В продакшене — управляемый PostgreSQL в российском облаке
+# (Yandex Cloud / Selectel / VK Cloud) из-за требования локализации ПДн (ч. 5 ст. 18 152-ФЗ).
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: moygorod
+      POSTGRES_PASSWORD: moygorod
+      POSTGRES_DB: moygorod
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+volumes:
+  dbdata:

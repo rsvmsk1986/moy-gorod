@@ -1,0 +1,23 @@
+{
+  "name": "moy-gorod",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Городской портал «Мой город»: сайт, мобильное приложение, API и админка",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run migrate -w @moy-gorod/api",
+    "db:seed": "npm run seed -w @moy-gorod/api",
+    "dev:api": "npm run dev -w @moy-gorod/api",
+    "dev:web": "npm run dev -w @moy-gorod/web",
+    "dev:mobile": "npm run start -w @moy-gorod/mobile",
+    "test": "npm test -w @moy-gorod/shared",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
