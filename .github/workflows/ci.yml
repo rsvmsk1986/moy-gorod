@@ -63,3 +63,21 @@ jobs:
         run: cat /tmp/api.log || true
       - name: Сборка сайта
         run: npm run build -w @moy-gorod/web
+      - name: Смоук-тест сайта (SSR против живого API)
+        run: |
+          (cd apps/api && npx tsx src/server.ts > /tmp/api2.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf localhost:4000/health && break; sleep 1; done
+          (cd apps/web && npx next start -p 3000 > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null localhost:3000/privacy && break; sleep 1; done
+          set -x
+          curl -sf localhost:3000/kazan | grep -q "Казань"
+          curl -sf localhost:3000/kazan | grep -q "Горячие телефоны"
+          curl -s -o /dev/null -w '%{http_code}' localhost:3000/ | grep -qE '30[78]'
+          curl -sf localhost:3000/consent/geo | grep -q "местоположении"
+          curl -s -o /dev/null -w '%{http_code}' localhost:3000/no-such-city | grep -q 404
+      - name: Лог сайта
+        if: always()
+        run: cat /tmp/web.log || true
+      - name: Сборка приложения (Metro, Android и iOS)
+        run: npx expo export --platform android --platform ios --output-dir /tmp/expo-dist
+        working-directory: apps/mobile
