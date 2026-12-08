@@ -9,7 +9,7 @@ const db = new PrismaClient();
 const PHONES: Record<string, Array<[string, string]>> = {};
 
 /** Названия источников, которые раньше были в списке и оказались нерабочими */
-const REMOVED: string[] = [];
+const REMOVED: string[] = ["Фонтанка", "Бизнес Online", "MySlo.ru", "Клопс"];
 
 /**
  * Источники новостей для старта. Берём только заголовок, анонс до 300 символов и ссылку на первоисточник.
@@ -18,9 +18,10 @@ const REMOVED: string[] = [];
  */
 const SOURCES: Array<{ city: string; name: string; url: string; autoPublish?: boolean }> = [
   { city: "moskva", name: "mos.ru", url: "https://www.mos.ru/rss", autoPublish: true },
-  { city: "sankt-peterburg", name: "Фонтанка", url: "https://www.fontanka.ru/fontanka.rss", autoPublish: true },
+  { city: "sankt-peterburg", name: "Фонтанка", url: "https://www.fontanka.ru/rss-feeds/rss.xml", autoPublish: true },
+  { city: "sankt-peterburg", name: "Мой район", url: "https://mr-7.ru/rss", autoPublish: true },
   { city: "kazan", name: "Татар-информ", url: "https://www.tatar-inform.ru/rss", autoPublish: true },
-  { city: "kazan", name: "Бизнес Online", url: "https://www.business-gazeta.ru/rss", autoPublish: true },
+  { city: "kazan", name: "Бизнес Online", url: "https://www.business-gazeta.ru/rss.xml", autoPublish: true },
   { city: "kazan", name: "Казань24", url: "https://kazan24.ru/rss", autoPublish: true },
   { city: "ekaterinburg", name: "E1.ru", url: "https://www.e1.ru/rss-feeds/rss.xml", autoPublish: true },
   { city: "ekaterinburg", name: "Ura.ru", url: "https://ura.news/rss", autoPublish: true },
@@ -38,8 +39,10 @@ const SOURCES: Array<{ city: string; name: string; url: string; autoPublish?: bo
   { city: "omsk", name: "НГС55", url: "https://ngs55.ru/rss-feeds/rss.xml", autoPublish: true },
   { city: "tyumen", name: "72.ru", url: "https://72.ru/rss-feeds/rss.xml", autoPublish: true },
   { city: "yaroslavl", name: "76.ru", url: "https://76.ru/rss-feeds/rss.xml", autoPublish: true },
-  { city: "tula", name: "MySlo.ru", url: "https://myslo.ru/rss", autoPublish: true },
-  { city: "kaliningrad", name: "Клопс", url: "https://klops.ru/rss", autoPublish: true },
+  { city: "tula", name: "MySlo.ru", url: "https://myslo.ru/rss.xml", autoPublish: true },
+  { city: "tula", name: "Тульская пресса", url: "https://tulapressa.ru/feed/", autoPublish: true },
+  { city: "kaliningrad", name: "Клопс", url: "https://klops.ru/rss.xml", autoPublish: true },
+  { city: "kaliningrad", name: "Новый Калининград", url: "https://www.newkaliningrad.ru/rss/", autoPublish: true },
   { city: "sochi", name: "Sochi1.ru", url: "https://sochi1.ru/rss-feeds/rss.xml", autoPublish: true },
   { city: "vladivostok", name: "VL.ru", url: "https://www.newsvl.ru/rss/", autoPublish: true },
 ];
