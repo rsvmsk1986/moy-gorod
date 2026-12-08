@@ -48,7 +48,7 @@ export default async function CityPage({ params }: Props) {
 
   return (
     <>
-      <Header citySlug={city} cityName={name} howText={how ? HOW_TEXT[how] : "Город не выбран, показываем Москву."} />
+      <Header citySlug={city} cityName={name} howText={how ? HOW_TEXT[how] : "Свой город можно найти в поиске или определить автоматически."} />
       <main className="wrap page">
         <div>
           {top ? (
