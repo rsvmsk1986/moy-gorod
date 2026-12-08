@@ -27,7 +27,7 @@ app.setErrorHandler((err, _req, reply) => {
   if (err instanceof ZodError) return reply.code(400).send({ error: "validation", issues: err.issues });
   const code = (err as { statusCode?: number }).statusCode ?? 500;
   if (code >= 500) app.log.error(err);
-  return reply.code(code).send({ error: code >= 500 ? "internal" : err.message });
+  return reply.code(code).send({ error: code >= 500 ? "internal" : (err as Error).message });
 });
 
 app.get("/health", async () => ({ ok: true }));

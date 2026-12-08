@@ -35,14 +35,11 @@ jobs:
         working-directory: apps/api
       - name: Тесты shared
         run: npm test
-      - name: Typecheck shared
-        run: npm run typecheck -w @moy-gorod/shared
-      - name: Typecheck API
-        run: npm run typecheck -w @moy-gorod/api
-      - name: Typecheck web
-        run: npm run typecheck -w @moy-gorod/web
-      - name: Typecheck mobile
-        run: npm run typecheck -w @moy-gorod/mobile
+      - name: Typecheck (все пакеты)
+        run: |
+          fail=0
+          for w in shared api web mobile; do echo "=== $w"; npm run typecheck -w @moy-gorod/$w || fail=1; done
+          exit $fail
       - name: Схема БД и сиды
         run: |
           npx prisma db push --skip-generate
