@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Fragment } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { CITIES, type CityHow } from "@moy-gorod/shared";
@@ -108,10 +107,10 @@ export default async function CityPage({ params }: Props) {
             <h2 id="phones">Горячие телефоны</h2>
             <div className="ph">
               <span className="h">Экстренные службы, единые для России</span>
-              {fed.map((p) => (<Fragment key={p.number}><span>{p.name}</span><b><a href={`tel:${p.number}`}>{p.number}</a></b></Fragment>))}
+              {fed.map((p) => (<div className="pr" key={p.number}><span>{p.name}</span><b><a href={`tel:${p.number}`}>{p.number}</a></b></div>))}
               <span className="h">Городские службы: {name}</span>
               {loc.length === 0 && <span className="mut small" style={{ gridColumn: "1/-1" }}>Скоро добавим</span>}
-              {loc.map((p) => (<Fragment key={p.name + p.number}><span>{p.name}</span><b><a href={`tel:${p.number.replace(/[^\d+]/g, "")}`}>{p.number}</a></b></Fragment>))}
+              {loc.map((p) => (<div className="pr" key={p.name + p.number}><span>{p.name}</span><b><a href={`tel:${p.number.replace(/[^\d+]/g, "")}`}>{p.number}</a></b></div>))}
             </div>
           </section>
         </aside>

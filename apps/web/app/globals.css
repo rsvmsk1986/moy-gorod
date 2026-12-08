@@ -61,9 +61,10 @@ input, select, textarea { font-size: 16px; border: 1px solid var(--line); border
 .ad { display: block; border-radius: 10px; background: var(--soft); padding: 12px; margin-bottom: 10px; text-decoration: none; }
 .ad b { display: block; }
 .ad small { display: block; font-size: 13px; color: var(--mut); margin-top: 6px; }
-.ph { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 10px; font-size: 15px; }
+.ph { font-size: 15px; }
+.ph .pr { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
 .ph b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ph .h { grid-column: 1/-1; font-size: 13px; color: var(--mut); margin-top: 8px; }
+.ph .h { display: block; font-size: 13px; color: var(--mut); margin-top: 8px; }
 .ev { display: grid; grid-template-columns: 52px minmax(0,1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .ev .d { background: var(--redbg); color: #fff; border-radius: 8px; text-align: center; font-weight: 800; line-height: 1.1; padding: 6px 0; font-size: 20px; }
 .ev .d small { display: block; font-size: 12px; font-weight: 500; }
