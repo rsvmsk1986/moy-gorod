@@ -56,5 +56,7 @@ jobs:
         run: |
           URL="http://$HOST"
           [ -n "$DOMAIN" ] && URL="https://$DOMAIN"
+          # Пока новый домен не виден в DNS — проверяем по IP
+          if ! getent hosts "$DOMAIN" >/dev/null; then echo "::warning::$DOMAIN ещё не виден в DNS — проверка по IP"; URL="http://$HOST"; fi
           curl -fsS -k "$URL/api/health"
           curl -fsS -k -o /dev/null -w "сайт: %{http_code}\n" "$URL/moskva"

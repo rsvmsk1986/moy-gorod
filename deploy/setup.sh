@@ -93,7 +93,14 @@ nginx -t && systemctl reload nginx
 if [ -n "$DOMAIN" ] && [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
   log "SSL-сертификат Let's Encrypt"
   if [ -n "$CERT_EMAIL" ]; then EMAIL_ARGS=(-m "$CERT_EMAIL"); else EMAIL_ARGS=(--register-unsafely-without-email); fi
-  certbot --nginx -n --agree-tos --redirect -d "$DOMAIN" -d "www.$DOMAIN" "${EMAIL_ARGS[@]}" || echo "Сертификат не выпущен: проверьте, что домен указывает на этот сервер"
+  CERT_CMD="certbot --nginx -n --agree-tos --redirect -d $DOMAIN -d www.$DOMAIN ${EMAIL_ARGS[*]}"
+  if $CERT_CMD; then
+    rm -f /etc/cron.d/moy-gorod-cert
+  else
+    # Новый домен виден в DNS не сразу (до нескольких часов) — сервер сам повторяет каждые 15 минут
+    echo "Сертификат пока не выпущен (домен ещё не виден в DNS). Повтор — автоматически каждые 15 минут"
+    echo "*/15 * * * * root $CERT_CMD >> /var/log/moy-gorod-cert.log 2>&1 && rm -f /etc/cron.d/moy-gorod-cert" > /etc/cron.d/moy-gorod-cert
+  fi
 fi
 
 log "Проверка"
