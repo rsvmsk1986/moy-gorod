@@ -66,6 +66,14 @@ fi
 # Адреса зависят от домена — обновляем при каждом запуске
 sed -i '/^WEB_ORIGIN=/d;/^NEXT_PUBLIC_API_URL=/d;/^API_INTERNAL_URL=/d' .env
 { echo "WEB_ORIGIN=$BASE"; echo "NEXT_PUBLIC_API_URL=$BASE/api"; echo "API_INTERNAL_URL=http://127.0.0.1:4000"; } >> .env
+# Почта для кодов входа: ящик no-reply@<домен> на Beget, пароль — из секрета SMTP_PASSWORD
+if [ -n "${SMTP_PASSWORD:-}" ] && [ -n "$DOMAIN" ]; then
+  ENC=$(SMTP_PASSWORD="$SMTP_PASSWORD" node -e 'process.stdout.write(encodeURIComponent(process.env.SMTP_PASSWORD))')
+  sed -i '/^SMTP_URL=/d;/^MAIL_FROM=/d' .env
+  echo "SMTP_URL=smtps://no-reply%40$DOMAIN:$ENC@smtp.beget.com:465" >> .env
+  echo "MAIL_FROM=\"Мой город <no-reply@$DOMAIN>\"" >> .env
+  echo "Почта: no-reply@$DOMAIN через smtp.beget.com"
+fi
 set -a; . ./.env; set +a
 ln -sf ../../.env apps/web/.env.production
 ln -sf ../../.env apps/api/.env

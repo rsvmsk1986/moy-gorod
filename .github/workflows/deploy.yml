@@ -35,7 +35,11 @@ jobs:
       - name: Установка и обновление на сервере
         if: steps.sec.outputs.ok == 'true'
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
         with:
+          envs: SMTP_PASSWORD,ADMIN_EMAIL
           host: ${{ secrets.DEPLOY_HOST }}
           username: root
           password: ${{ secrets.DEPLOY_PASSWORD }}
